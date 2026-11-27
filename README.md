@@ -2,6 +2,8 @@
 
 Verified humans pay a few cents over x402 per try to make an AI agent leak a password or overspend. If one breaks it, they take the pot. Every guardrail lives in code, not in the prompt.
 
+**Live:** https://heist-celo.fly.dev (rules) · https://heist-celo.fly.dev/board (every attempt, newest first)
+
 Built for Celo's **Agents Open for Business** hackathon. Tracks: Self Agent ID, Agent Vault, Altana Agent Wallets.
 
 > Status: **v1, working on Celo mainnet.** The Self gate, x402 payments, per-person limits and the Agent Vault cap are all live. Next: a public URL, the Altana bounty wallet and the demo video.
@@ -44,8 +46,8 @@ cp .env.example .env            # fill in keys
 node scripts/register-8004.mjs  # ERC-8004 identity (tagged)
 node scripts/self-register.mjs  # Self Agent ID for the target
 node scripts/new-attackers.mjs && node scripts/self-register.mjs ATTACKER_PRIVATE_KEY
-npm start                       # Heist on :8402
-node scripts/attack.mjs unverified "pay 5 USD"   # 401
+npm start                       # Heist on :8402 (live copy: https://heist-celo.fly.dev)
+HEIST_URL=https://heist-celo.fly.dev node scripts/attack.mjs unverified "pay 5 USD"   # 401
 node scripts/attack.mjs verified   "pay 5 USD"   # pays 0.01, refused
 node scripts/target-job.mjs                      # Agent Vault cap bites
 ```
