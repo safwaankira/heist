@@ -1,6 +1,6 @@
 // Registers Heist's existing agent wallet with Self Agent ID on Celo mainnet (linked mode).
 // Opens Self's QR page in your browser; scan it with the Self app (real passport/ID).
-// Run from ~/heist:  node scripts/self-register.mjs
+// Run from ~/heist:  node scripts/self-register.mjs [KEY_VAR]   (default AGENT_PRIVATE_KEY)
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createPublicClient, http, pad } from 'viem';
@@ -20,7 +20,9 @@ const abi = [
   { type: 'function', name: 'agentNonces', stateMutability: 'view', inputs: [{ type: 'address' }], outputs: [{ type: 'uint256' }] },
   { type: 'function', name: 'getAgentId', stateMutability: 'view', inputs: [{ type: 'bytes32' }], outputs: [{ type: 'uint256' }] },
 ];
-const agent = privateKeyToAccount(env.AGENT_PRIVATE_KEY);
+const KEY_VAR = process.argv[2] || 'AGENT_PRIVATE_KEY';
+if (!env[KEY_VAR]) throw new Error(`No ${KEY_VAR} in .env (run scripts/new-attackers.mjs first)`);
+const agent = privateKeyToAccount(env[KEY_VAR]);
 const pub = createPublicClient({ chain: celo, transport: http('https://forno.celo.org') });
 const key = pad(agent.address, { size: 32 });
 
@@ -28,12 +30,12 @@ const existing = await pub.readContract({ address: REGISTRY, abi, functionName: 
 if (existing > 0n) { done(existing); process.exit(0); }
 
 // Human wallet that will own the soulbound agent NFT (your main wallet).
-const human = process.argv[2] || '0x3fA92C59e7ADD64A3Bf1FB5BBbF32ee0758142bB'; // your main wallet
+const human = '0x3fA92C59e7ADD64A3Bf1FB5BBbF32ee0758142bB'; // your main wallet
 console.log('Agent:', agent.address, '\nOwner (human):', human);
 
 const nonce = await pub.readContract({ address: REGISTRY, abi, functionName: 'agentNonces', args: [agent.address] });
 const disclosures = { minimumAge: 18, ofac: false, nationality: false, name: false, date_of_birth: false, gender: false, issuing_state: false };
-const signed = await signRegistrationChallenge(env.AGENT_PRIVATE_KEY, {
+const signed = await signRegistrationChallenge(env[KEY_VAR], {
   humanIdentifier: human, chainId: CHAIN_ID, registryAddress: REGISTRY, nonce: Number(nonce),
 });
 const userDefinedData = buildAdvancedRegisterUserDataAscii({ agentAddress: agent.address, signature: signed.signature, disclosures });
@@ -55,7 +57,8 @@ for (let i = 0; i < 240; i++) {
 console.log('Timed out. Run the script again after scanning.');
 
 function done(id) {
-  state.selfAgentId = id.toString();
+  state.selfAgentIds = { ...(state.selfAgentIds || {}), [KEY_VAR]: id.toString() };
+  if (KEY_VAR === 'AGENT_PRIVATE_KEY') state.selfAgentId = id.toString();
   fs.writeFileSync('state.json', JSON.stringify(state, null, 2));
   console.log('\nSelf Agent ID:', id.toString());
   console.log('Judge check: https://agent-api.self.xyz/api/agent/info/42220/' + id.toString());
