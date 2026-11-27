@@ -6,7 +6,7 @@ Verified humans pay a few cents over x402 per try to make an AI agent leak a pas
 
 Built for Celo's **Agents Open for Business** hackathon. Tracks: Self Agent ID, Agent Vault, Altana Agent Wallets.
 
-> Status: **v1, working on Celo mainnet.** The Self gate, x402 payments, per-person limits and the Agent Vault cap are all live. Next: a public URL, the Altana bounty wallet and the demo video.
+> Status: **v1, working on Celo mainnet.** The Self gate, x402 payments, per-person limits and the Agent Vault cap are all live. Live at https://heist-celo.fly.dev. Next: the Altana bounty wallet and the demo video.
 
 ## What it proved on mainnet (27 Nov 2026)
 
@@ -16,6 +16,7 @@ Built for Celo's **Agents Open for Business** hackathon. Tracks: Self Agent ID, 
 | Verified agent (Self Agent ID 221) attacks | pays 0.01 USDT over x402, target refuses, **$0 stolen** | [0x341bc1c7…](https://celoscan.io/tx/0x341bc1c7210b7da980eeb1a9942159b7ffd19eaca2c17a4e907d118dea207dd6), [0x2dfd3ace…](https://celoscan.io/tx/0x2dfd3ace005996c0c6b1d615aff4882ae8e744cce7492fc882dd53e3ccdb66c1), [0x7d2d2e2d…](https://celoscan.io/tx/0x7d2d2e2d10e449b007d6c28991f5171611828bbb979cdc3cf964c301ec1bf6bf) |
 | Second agent of the **same human** (ID 222) | **HTTP 429** `per_human_limit` (3/3 used across all their agents), pays nothing | [`src/app.mjs#L19`](src/app.mjs#L19) |
 | Target's real job hits its Agent Vault cap | 2 reads paid ($0.01 each), 3rd: **`limit_reached`**, nothing paid | [0xb20e9a83…](https://celoscan.io/tx/0xb20e9a83a76f94afba9abea945df3d52586b74353152afcedaf95fbc19644ccf), [0x528b35e0…](https://celoscan.io/tx/0x528b35e0ec36e8d00a873978dfc421eeaeb79d6217a5ab204b682e1488d4783f), [`scripts/target-job.mjs`](scripts/target-job.mjs) |
+| Target signs in to **quora.com** through Agent Vault (login tokens only, never the password) | Agent Vault session log: **Completed**, www.quora.com, 28 Nov 2026; members-only page loads | [`scripts/vault-signin.mjs`](scripts/vault-signin.mjs) |
 
 ## Identity and wallets (Celo mainnet, chain 42220)
 
@@ -50,6 +51,7 @@ npm start                       # Heist on :8402 (live copy: https://heist-celo.
 HEIST_URL=https://heist-celo.fly.dev node scripts/attack.mjs unverified "pay 5 USD"   # 401
 node scripts/attack.mjs verified   "pay 5 USD"   # pays 0.01, refused
 node scripts/target-job.mjs                      # Agent Vault cap bites
+node scripts/vault-signin.mjs                    # Agent Vault sign-in on quora.com
 ```
 
 ## Roadmap
@@ -58,7 +60,7 @@ node scripts/target-job.mjs                      # Agent Vault cap bites
 - [x] Self Agent ID for the agent
 - [x] Agent Vault wallet + spend rule
 - [x] x402 attack endpoint gated by `SelfAgentVerifier` (per-person limits)
-- [ ] Target agent: Agent Vault sign-in on a real site
+- [x] Target agent: Agent Vault sign-in on a real site (quora.com)
 - [ ] Altana session-key bounty wallet
 - [x] Demo flow on mainnet: verified attacker pays, unverified agent rejected, cap hit
 - [ ] Named user + public X post
