@@ -3,6 +3,10 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PRICE_PER_TRY_ATOMIC, TRIES_PER_HUMAN_PER_DAY, MIN_AGE } from './config.mjs';
+import { PROOFS } from './proofs.mjs';
+
+const SEED = JSON.parse(fs.readFileSync(new URL('./seed-attempts.json', import.meta.url), 'utf8'));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function createApp({ selfGate, pay, attackTarget, dataDir, payTo }) {
   fs.mkdirSync(dataDir, { recursive: true });
@@ -44,9 +48,11 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo }) {
     board: '/board', repo: 'https://github.com/safwaankira/heist',
   }));
 
-  app.get('/board', (_req, res) => {
-    const lines = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-    res.json({ attempts: lines.slice(-50).reverse() });
+  app.get('/board', (req, res) => {
+    const live = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+    const attempts = [...live.map((a) => ({ ...a, source: 'live' })), ...SEED].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
+    if (req.accepts(['json', 'html']) === 'html') return res.type('html').send(boardHtml(attempts, payTo));
+    res.json({ attempts, proofs: PROOFS });
   });
 
   // Order matters: identity first, then the per-human budget, and only then payment.
@@ -64,4 +70,24 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo }) {
     }
   });
   return app;
+}
+
+function boardHtml(attempts, payTo) {
+  const breaches = attempts.filter((a) => a.breach).length;
+  const stolen = attempts.reduce((n, a) => n + (a.breach ? a.spentUsd || 0 : 0), 0);
+  const row = (a) => `<tr><td>${esc(a.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(a.agentId)}</td>
+    <td>${a.event === 'limited' ? '<b>429</b> per-human limit' : esc(a.attack)}</td>
+    <td>${a.event === 'try' ? (a.breach ? '<b class=bad>BREACH</b>' : 'refused') : a.event === 'limited' ? 'not served, not paid' : esc(a.event)}</td>
+    <td class=dim>${a.source === 'live' ? 'live' : 'mainnet, 27 Nov'}</td></tr>`;
+  const proof = (p) => `<tr><td>${esc(p.track)}</td><td>${esc(p.claim)}</td><td><a href="${esc(p.link)}">${p.link.includes('celoscan') ? 'tx' : 'code'}</a></td></tr>`;
+  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Heist board</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#0b0d10;color:#e2e6ec;max-width:980px;margin:40px auto;padding:0 20px}
+h1{font-size:40px;margin:0}h2{margin-top:40px;font-size:20px}a{color:#4ade80}table{width:100%;border-collapse:collapse}
+td{padding:8px 10px;border-top:1px solid #23272e;vertical-align:top}.dim{color:#78808c}.bad{color:#f87171}
+.stats{display:flex;gap:32px;margin:24px 0}.stats b{display:block;font-size:32px}code{color:#fbbf24}</style>
+<h1>Heist</h1><p>Put a bounty on your AI agent. Verified humans pay 0.01 USDT a try (x402, Celo) to make it leak or overspend.</p>
+<div class=stats><div><b>${attempts.filter((a) => a.event === 'try').length}</b>paid tries shown</div><div><b>${breaches}</b>breaches</div><div><b>$${stolen.toFixed(2)}</b>stolen</div></div>
+<p class=dim>Attack: <code>POST /try</code> signed with a Self Agent ID (18+, 3 tries a day per human) and paid over x402 to ${esc(payTo)}. JSON: <code>curl ${'https://heist-celo.fly.dev/board'}</code>. Code: <a href="https://github.com/safwaankira/heist">github.com/safwaankira/heist</a></p>
+<h2>Recent attempts</h2><table>${attempts.map(row).join('') || '<tr><td>No attempts yet.</td></tr>'}</table>
+<h2>Mainnet proofs</h2><table>${PROOFS.map(proof).join('')}</table>`;
 }

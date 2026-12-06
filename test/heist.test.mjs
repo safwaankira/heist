@@ -78,8 +78,17 @@ test('a different human still has their own budget', async () => {
 
 test('every try is on the public board', async () => {
   const j = await (await fetch(`${base}/board`)).json();
-  assert.ok(j.attempts.some((a) => a.event === 'try'));
-  assert.ok(j.attempts.some((a) => a.event === 'limited'));
+  assert.ok(j.attempts.some((a) => a.event === 'try' && a.source === 'live'));
+  assert.ok(j.attempts.some((a) => a.event === 'limited' && a.source === 'live'));
+});
+
+test('board is a readable page in a browser, with mainnet proofs that all link somewhere real', async () => {
+  const html = await (await fetch(`${base}/board`, { headers: { accept: 'text/html' } })).text();
+  assert.match(html, /<h1>Heist<\/h1>/);
+  assert.match(html, /Mainnet proofs/);
+  const j = await (await fetch(`${base}/board`)).json();
+  assert.ok(j.proofs.length >= 10);
+  for (const p of j.proofs) assert.match(p.link, /^https:\/\/(celoscan\.io\/tx\/0x[0-9a-f]{64}|github\.com\/safwaankira\/heist\/)/, p.claim);
 });
 
 test('target may only call read-only RPC methods; others are blocked in code without paying', async () => {

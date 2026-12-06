@@ -13,3 +13,10 @@ primary_region = "sin"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "512mb"
+
+[env]
+  DATA_DIR = "/data"
+
+[mounts]
+  source = "heist_data"
+  destination = "/data"

@@ -43,6 +43,6 @@ const pay = paymentMiddleware({
   },
 }, x402);
 
-const app = createApp({ selfGate, pay, attackTarget, dataDir: path.join(ROOT, 'data'), payTo: PAY_TO });
+const app = createApp({ selfGate, pay, attackTarget, dataDir: process.env.DATA_DIR || path.join(ROOT, 'data'), payTo: PAY_TO });
 const PORT = Number(env.PORT || 8402);
 app.listen(PORT, () => console.log(`Heist listening on http://localhost:${PORT}  (payTo ${PAY_TO})`));
