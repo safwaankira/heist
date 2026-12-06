@@ -38,7 +38,7 @@ The bounty sits in a non-custodial **Altana smart agentic wallet** (`0x85F648132
 | Bounty paid under the cap: 1 USDT to the winner | [pay tx](https://celoscan.io/tx/0x5bde8e7f114cdc0eb25b991bb87e165067dcf6926d278b0047d07a7084e980dd) |
 | Owner revokes in one tx; the old key then tries 0.01 USDT (inside cap and balance) | [revoke tx](https://celoscan.io/tx/0x5737f6973513bd2792ba659a9fa705255cf1b2f5e1823fe2b698a41978191729), old key refused: **key hash unknown** |
 
-Every vault tx carries the ERC-8021 tag `altana,celo_22634e1f1e8d`. The cap is also checked in code before signing, and a breach exits non-zero.
+The session key's payout carries the ERC-8021 tag `altana,celo_22634e1f1e8d` (checked onchain: [pay tx](https://celoscan.io/tx/0x5bde8e7f114cdc0eb25b991bb87e165067dcf6926d278b0047d07a7084e980dd)). The SDK tags `execute` calls only, so the admin's grant and revoke transactions carry no tag. The cap is also checked in code before signing, and a breach exits non-zero.
 
 ## How it works
 
