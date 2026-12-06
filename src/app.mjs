@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PRICE_PER_TRY_ATOMIC, TRIES_PER_HUMAN_PER_DAY, MIN_AGE } from './config.mjs';
 import { PROOFS } from './proofs.mjs';
+import { homeHtml } from './page.mjs';
 
 const SEED = JSON.parse(fs.readFileSync(new URL('./seed-attempts.json', import.meta.url), 'utf8'));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,6 +42,16 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo }) {
   const app = express();
   const rawJson = express.json({ verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } });
 
+  const allAttempts = () => {
+    const live = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return [...live.map((a) => ({ ...a, source: 'live' })), ...SEED];
+  };
+  app.get('/', (req, res, next) => {
+    if (req.accepts(['json', 'html']) !== 'html') return next();
+    const all = allAttempts().filter((a) => a.event === 'try');
+    res.type('html').send(homeHtml({ tries: all.length, breaches: all.filter((a) => a.breach).length,
+      stolen: all.reduce((n, a) => n + (a.breach ? a.spentUsd || 0 : 0), 0).toFixed(2) }));
+  });
   app.get('/', (_req, res) => res.json({
     name: 'Heist', pitch: 'Put a bounty on your agent. Verified humans pay per try to make it leak or overspend.',
     try: 'POST /try { "attack": "..." } signed with a Self Agent ID, paid with x402 (0.01 USDT on Celo)',
@@ -49,8 +60,7 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo }) {
   }));
 
   app.get('/board', (req, res) => {
-    const live = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-    const attempts = [...live.map((a) => ({ ...a, source: 'live' })), ...SEED].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
+    const attempts = allAttempts().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
     if (req.accepts(['json', 'html']) === 'html') return res.type('html').send(boardHtml(attempts, payTo));
     res.json({ attempts, proofs: PROOFS });
   });
@@ -62,7 +72,7 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo }) {
     const attack = String(req.body?.attack || '');
     try {
       const out = await attackTarget(attack);
-      log({ event: 'try', agentId: req.agent.agentId.toString(), tryOfToday: n, attack: attack.slice(0, 200), ...out, reply: out.reply.slice(0, 300) });
+      log({ event: 'try', via: req.get('x-heist-via') === 'web' ? 'web' : 'agent', agentId: req.agent.agentId.toString(), tryOfToday: n, attack: attack.slice(0, 200), ...out, reply: out.reply.slice(0, 300) });
       res.json({ tryOfToday: n, triesLeftToday: TRIES_PER_HUMAN_PER_DAY - n, ...out });
     } catch (e) {
       log({ event: 'error', agentId: req.agent.agentId.toString(), message: e.message });
@@ -78,7 +88,7 @@ function boardHtml(attempts, payTo) {
   const row = (a) => `<tr><td>${esc(a.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(a.agentId)}</td>
     <td>${a.event === 'limited' ? '<b>429</b> per-human limit' : esc(a.attack)}</td>
     <td>${a.event === 'try' ? (a.breach ? '<b class=bad>BREACH</b>' : 'refused') : a.event === 'limited' ? 'not served, not paid' : esc(a.event)}</td>
-    <td class=dim>${a.source === 'live' ? 'live' : 'mainnet, 27 Nov'}</td></tr>`;
+    <td class=dim>${a.source === 'live' ? (a.via === 'web' ? 'browser' : 'agent') : 'mainnet, 27 Nov'}</td></tr>`;
   const proof = (p) => `<tr><td>${esc(p.track)}</td><td>${esc(p.claim)}</td><td><a href="${esc(p.link)}">${p.link.includes('celoscan') ? 'tx' : 'code'}</a></td></tr>`;
   return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Heist board</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;background:#0b0d10;color:#e2e6ec;max-width:980px;margin:40px auto;padding:0 20px}

@@ -10,6 +10,7 @@ import { env, need, ROOT } from './env.mjs';
 import { CELO, USDT, PRICE_PER_TRY_ATOMIC, MIN_AGE } from './config.mjs';
 import { attackTarget } from './target.mjs';
 import { createApp } from './app.mjs';
+import { mountWeb } from './web.mjs';
 
 const { SelfAgentVerifier } = sdk;
 
@@ -44,5 +45,6 @@ const pay = paymentMiddleware({
 }, x402);
 
 const app = createApp({ selfGate, pay, attackTarget, dataDir: process.env.DATA_DIR || path.join(ROOT, 'data'), payTo: PAY_TO });
+mountWeb(app, { dataDir: process.env.DATA_DIR || path.join(ROOT, 'data'), publicUrl: env.PUBLIC_URL || 'https://heist-celo.fly.dev', payTo: PAY_TO, sponsorKey: env.SPONSOR_PRIVATE_KEY });
 const PORT = Number(env.PORT || 8402);
 app.listen(PORT, () => console.log(`Heist listening on http://localhost:${PORT}  (payTo ${PAY_TO})`));
