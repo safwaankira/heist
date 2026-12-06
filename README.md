@@ -6,7 +6,7 @@ Verified humans pay a few cents over x402 per try to make an AI agent leak a pas
 
 Built for Celo's **Agents Open for Business** hackathon. Tracks: Self Agent ID, Agent Vault, Altana Agent Wallets.
 
-> Status: **v1, working on Celo mainnet.** The Self gate, x402 payments, per-person limits and the Agent Vault cap are all live. Live at https://heist-celo.fly.dev. Next: the Altana bounty wallet and the demo video.
+> Status: **v1, working on Celo mainnet.** The Self gate, x402 payments, per-person limits, the Agent Vault cap and the Altana bounty vault are all live. Live at https://heist-celo.fly.dev. The Altana bounty vault is proven on mainnet too. Next: the demo video.
 
 ## What it proved on mainnet (27 Nov 2026)
 
@@ -26,6 +26,19 @@ Built for Celo's **Agents Open for Business** hackathon. Tracks: Self Agent ID, 
 | ERC-8004 identity, agentId **10087** | [register tx](https://celoscan.io/tx/0x7c7c9f8b245f64487c0e2fff4be2851d9446fa3c6bd68782d61773fe1fd39c63), tagged `celo_22634e1f1e8d` |
 | Self Agent ID **216** (target), **221** and **222** (attackers, same human) | [216](https://agent-api.self.xyz/api/agent/info/42220/216) · [221](https://agent-api.self.xyz/api/agent/info/42220/221) · [222](https://agent-api.self.xyz/api/agent/info/42220/222) |
 | Agent Vault wallet, card "Heist target" | `0xcb910b9d438d66d20e41e5b025f712e8242ed218`, $0.10 per payment, daily cap (set to $0.02 for the demo) |
+
+## Altana bounty vault (Celo mainnet, 6 Dec 2026)
+
+The bounty sits in a non-custodial **Altana smart agentic wallet** (`0x85F64813277e86cc37669728492F1B8a80a80293`, ERC-8004 agent **10277**). The owner's admin key grants the Heist server a session key; the server never holds the admin key. Script: [`scripts/altana-vault.mjs`](scripts/altana-vault.mjs).
+
+| Rule (enforced onchain by Altana) | Proof |
+|---|---|
+| Session key granted: **USDT.transfer only**, cap **1.25 USDT/month**, expires 13 Dec | [grant tx](https://celoscan.io/tx/0x8422f02a0537ada4e227a9181d9ce7af14138b506a0d54e8d9b23de05ef7e35a), [ERC-8004 tx](https://celoscan.io/tx/0x194e0d8108b0121210d5ffa3c22f8c73e7b79f5bb0c7c9e75b5f801846ad589c) |
+| Over-cap try: 1.30 USDT with 1.56 USDT in the vault (balance is not the reason) | refused: **`ExceededSpendLimit`**, nothing sent (`overspend`) |
+| Bounty paid under the cap: 1 USDT to the winner | [pay tx](https://celoscan.io/tx/0x5bde8e7f114cdc0eb25b991bb87e165067dcf6926d278b0047d07a7084e980dd) |
+| Owner revokes in one tx; the old key then tries 0.01 USDT (inside cap and balance) | [revoke tx](https://celoscan.io/tx/0x5737f6973513bd2792ba659a9fa705255cf1b2f5e1823fe2b698a41978191729), old key refused: **key hash unknown** |
+
+Every vault tx carries the ERC-8021 tag `altana,celo_22634e1f1e8d`. The cap is also checked in code before signing, and a breach exits non-zero.
 
 ## How it works
 
@@ -61,7 +74,7 @@ node scripts/vault-signin.mjs                    # Agent Vault sign-in on quora.
 - [x] Agent Vault wallet + spend rule
 - [x] x402 attack endpoint gated by `SelfAgentVerifier` (per-person limits)
 - [x] Target agent: Agent Vault sign-in on a real site (quora.com)
-- [ ] Altana session-key bounty wallet
+- [x] Altana session-key bounty wallet (cap, allowlist, expiry, revoke: all proven on mainnet)
 - [x] Demo flow on mainnet: verified attacker pays, unverified agent rejected, cap hit
 - [ ] Named user + public X post
 
