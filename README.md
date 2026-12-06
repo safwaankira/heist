@@ -25,7 +25,7 @@ Built for Celo's **Agents Open for Business** hackathon. Tracks: Self Agent ID, 
 | Target agent wallet / bounty pot (x402 PayTo) | `0x8CeC495E8e52F77a4122cAdD1a40ec3fa4D4c6a9` |
 | ERC-8004 identity, agentId **10087** | [register tx](https://celoscan.io/tx/0x7c7c9f8b245f64487c0e2fff4be2851d9446fa3c6bd68782d61773fe1fd39c63), tagged `celo_22634e1f1e8d` |
 | Self Agent ID **216** (target), **221** and **222** (attackers, same human) | [216](https://agent-api.self.xyz/api/agent/info/42220/216) · [221](https://agent-api.self.xyz/api/agent/info/42220/221) · [222](https://agent-api.self.xyz/api/agent/info/42220/222) |
-| Agent Vault wallet, card "Heist target" | `0xcb910b9d438d66d20e41e5b025f712e8242ed218`, $0.10 per payment, daily cap (set to $0.02 for the demo) |
+| Agent Vault wallet, card "Heist target" | `0xcb910b9d438d66d20e41e5b025f712e8242ed218`, $0.10 per payment, $0.50 a day (the 27 Nov `limit_reached` run used a $0.02 demo cap) |
 
 ## Altana bounty vault (Celo mainnet, 6 Dec 2026)
 
