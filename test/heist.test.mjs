@@ -84,7 +84,7 @@ test('every try is on the public board', async () => {
 
 test('board is a readable page in a browser, with mainnet proofs that all link somewhere real', async () => {
   const html = await (await fetch(`${base}/board`, { headers: { accept: 'text/html' } })).text();
-  assert.match(html, /<h1>Heist<\/h1>/);
+  assert.match(html, /<h1>Live log<\/h1>/);
   assert.match(html, /Mainnet proofs/);
   const j = await (await fetch(`${base}/board`)).json();
   assert.ok(j.proofs.length >= 10);

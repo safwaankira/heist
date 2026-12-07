@@ -13,7 +13,7 @@ export function createBounty({ dataDir, amountAtomic, payer, blocked = [], decim
   fs.mkdirSync(dataDir, { recursive: true });
   const FILE = path.join(dataDir, 'bounty.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { state: 'open' }; } };
-  const write = (b) => fs.writeFileSync(FILE, JSON.stringify(b), { mode: 0o600 });
+  const write = (b) => { const t = `${FILE}.${process.pid}.tmp`; fs.writeFileSync(t, JSON.stringify(b), { mode: 0o600 }); fs.renameSync(t, FILE); };
   const deny = new Set([zeroAddress, ...blocked].filter(Boolean).map((a) => getAddress(a)));
   const amount = BigInt(amountAtomic);
 

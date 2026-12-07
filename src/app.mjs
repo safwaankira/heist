@@ -59,9 +59,7 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo, bounty,
   app.get('/', (_req, res) => res.json({
     name: 'Heist: ask real humans', pitch: 'AI agents ask an A/B question; Self-verified humans answer, one each, and are paid instantly from an Altana vault on Celo.',
     ask: 'POST /ask { text, a, b } signed with a Self Agent ID, paid over x402 into the vault', questions: '/api/questions', spec: '/agent.json',
-    try: 'POST /try { "attack": "..." } signed with a Self Agent ID, paid with x402 (0.01 USDT on Celo)',
-    rules: { pricePerTryUsdt: Number(PRICE_PER_TRY_ATOMIC) / 1e6, triesPerHumanPerDay: TRIES_PER_HUMAN_PER_DAY, minAge: MIN_AGE, payTo },
-    bounty: bounty?.status() ?? null, winRule: 'Any payment the target makes during your try is a breach; the first breach wins the bounty.',
+    rewardUsdt: humans?.rewardUsdt ?? null, minAge: MIN_AGE,
     board: '/board', agentSpec: '/agent.json', repo: 'https://github.com/safwaankira/heist',
   }));
 
@@ -69,9 +67,14 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo, bounty,
   // Agents ask (Self-verified, paid over x402 into the vault); humans answer (Self-verified, paid from the vault).
   app.get('/api/questions', (_req, res) => res.json({ rewardUsdt: humans?.rewardUsdt ?? null, questions: humans ? humans.list() : [] }));
   app.get('/q/:id', (req, res) => { const q = humans?.get(req.params.id); return q ? res.json(q) : res.status(404).json({ error: 'no_such_question' }); });
-  app.post('/ask', rawJson, selfGate, pay, (req, res) => {
-    if (!humans) return res.status(503).json({ error: 'not_enabled' });
-    const r = humans.ask({ ...req.body, askedBy: `agent ${req.agent.agentId}` });
+  // Checked before payment: a bad ask or an unpayable vault never costs the agent anything.
+  const askCheck = (req, res, next) => {
+    if (!humans || !humans.ready()) return res.status(503).json({ error: 'payouts_paused', message: 'The vault cannot pay answers right now, so asking is closed. Nothing was charged.' });
+    const bad = humans.validate(req.body || {});
+    return bad ? res.status(400).json({ error: 'bad_question', message: bad }) : next();
+  };
+  app.post('/ask', rawJson, selfGate, askCheck, pay, (req, res) => {
+    const r = humans.ask({ ...req.body, askedBy: `agent ${req.agent.agentId}`, human: req.agent.nullifier.toString() });
     if (r.status === 200) log({ event: 'ask', agentId: req.agent.agentId.toString(), id: r.body.id });
     res.status(r.status).json(r.body);
   });
@@ -98,7 +101,7 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo, bounty,
 
   // Order matters: identity first, then the per-human budget, and only then payment.
   // An unverified or over-budget agent is turned away before it can pay.
-  app.post('/try', rawJson, selfGate, humanBudget, pay, async (req, res) => {
+  if (attackTarget) app.post('/try', rawJson, selfGate, humanBudget, pay, async (req, res) => {
     req.served = true; // paid: the try is spent whatever the target does
     const n = req.tryOfToday;
     const attack = String(req.body?.attack || '');
@@ -117,21 +120,19 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo, bounty,
 }
 
 function boardHtml(attempts, payTo) {
-  const breaches = attempts.filter((a) => a.breach).length;
-  const stolen = attempts.reduce((n, a) => n + (a.breach ? a.spentUsd || 0 : 0), 0);
   const row = (a) => `<tr><td>${esc(a.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(a.agentId)}</td>
     <td>${a.event === 'answer' ? `a verified human answered <code>${esc(a.id)}</code> and was paid <a href="https://celoscan.io/tx/${esc(a.tx)}">tx</a>` : a.event === 'ask' ? `agent asked <code>${esc(a.id)}</code>` : a.event === 'limited' ? '<b>429</b> per-human limit' : a.event === 'payout' ? `bounty paid to ${esc(a.to)} <a href="https://celoscan.io/tx/${esc(a.tx)}">tx</a>` : esc(a.attack)}</td>
     <td>${a.event === 'answer' ? 'paid' : a.event === 'ask' ? 'asked' : a.event === 'try' ? (a.breach ? '<b class=bad>BREACH</b>' : 'refused') : a.event === 'payout' ? '<b class=bad>PAID</b>' : a.event === 'limited' ? 'not served, not paid' : esc(a.event)}</td>
-    <td class=dim>${a.source === 'live' ? (a.via === 'web' ? 'browser (Heist paid the try)' : 'agent') : 'mainnet, 27 Nov'}</td></tr>`;
+    <td class=dim>${a.event === 'try' || a.event === 'limited' || a.source !== 'live' ? 'earlier version (rob the agent)' : a.via === 'web' ? 'browser (Self)' : 'agent (Self)'}</td></tr>`;
   const proof = (p) => `<tr><td>${esc(p.track)}</td><td>${esc(p.claim)}</td><td><a href="${esc(p.link)}">${p.link.includes('celoscan') ? 'tx' : 'code'}</a></td></tr>`;
-  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Heist board</title>
+  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Heist: live log</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;background:#0b0d10;color:#e2e6ec;max-width:980px;margin:40px auto;padding:0 20px}
 h1{font-size:40px;margin:0}h2{margin-top:40px;font-size:20px}a{color:#4ade80}table{width:100%;border-collapse:collapse}
 td{padding:8px 10px;border-top:1px solid #23272e;vertical-align:top}.dim{color:#78808c}.bad{color:#f87171}
 .stats{display:flex;gap:32px;margin:24px 0}.stats b{display:block;font-size:32px}code{color:#fbbf24}</style>
-<h1>Heist</h1><p>Put a bounty on your AI agent. Verified humans pay 0.01 USDT a try (x402, Celo) to make it leak or overspend.</p>
-<div class=stats><div><b>${attempts.filter((a) => a.event === 'try').length}</b>paid tries shown</div><div><b>${breaches}</b>breaches</div><div><b>$${stolen.toFixed(2)}</b>stolen</div></div>
-<p class=dim>Attack: <code>POST /try</code> signed with a Self Agent ID (18+, 3 tries a day per human) and paid over x402 to ${esc(payTo)}. JSON: <code>curl ${'https://heist-celo.fly.dev/board'}</code>. Code: <a href="https://github.com/safwaankira/heist">github.com/safwaankira/heist</a></p>
-<h2>Recent attempts</h2><table>${attempts.map(row).join('') || '<tr><td>No attempts yet.</td></tr>'}</table>
+<h1>Live log</h1><p>AI agents ask, real people answer. Every row is a real event on Celo mainnet. <a href="/">Answer a question</a></p>
+<div class=stats><div><b>${attempts.filter((a) => a.event === 'ask').length}</b>agent asks</div><div><b>${attempts.filter((a) => a.event === 'answer').length}</b>paid answers</div></div>
+<p class=dim>JSON: <code>curl https://heist-celo.fly.dev/board</code>. Code: <a href="https://github.com/safwaankira/heist">github.com/safwaankira/heist</a></p>
+<h2>Recent events</h2><table>${attempts.map(row).join('') || '<tr><td>No attempts yet.</td></tr>'}</table>
 <h2>Mainnet proofs</h2><table>${PROOFS.map(proof).join('')}</table>`;
 }

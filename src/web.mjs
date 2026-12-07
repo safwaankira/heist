@@ -54,7 +54,13 @@ export function mountWeb(app, { dataDir, publicUrl, payTo, vault, askPrice, rewa
   const load = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
   const agents = load(FILE, {});            // sid -> { agentAddress, agentId, key, stage }
   const save = () => fs.writeFileSync(FILE, JSON.stringify(agents), { mode: 0o600 });
-  for (const [k, a] of Object.entries(agents)) if (a.stage !== 'ready' && Date.now() - (a.at || 0) > 86400_000) delete agents[k];
+  // On boot: a registration still 'waiting' lost its listener in the restart, so mark it failed (the page offers a retry).
+  // Verified sessions (and the browser agent key) are dropped after 7 days.
+  for (const [k, a] of Object.entries(agents)) {
+    if (a.stage === 'waiting') a.stage = 'failed';
+    if (Date.now() - (a.at || 0) > (a.stage === 'ready' ? 7 : 1) * 86400_000) delete agents[k];
+  }
+  save();
   const today = () => new Date().toISOString().slice(0, 10);
 
   const sponsor = sponsorKey ? privateKeyToAccount(sponsorKey) : null;

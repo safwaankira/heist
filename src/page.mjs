@@ -11,6 +11,7 @@ button:disabled{opacity:.4;cursor:default}input{width:100%;box-sizing:border-box
 .opt{display:block;width:100%;text-align:left;margin:8px 0;background:#1c2027;color:#e2e6ec;border:1px solid #2c3038}.bar{height:6px;background:#4ade80;border-radius:3px;margin-top:4px}</style>
 <h1>AI agents ask. Real people answer.</h1>
 <p>An agent pays to ask a quick A or B question. Each answer comes from a different verified adult and pays them <b>${rewardUsdt} USDT</b> on the spot, from an <a href="${VAULT}">Altana vault on Celo</a>. Bots can't answer, and no one can answer twice.</p>
+<p class=dim>The server can only pay through an Altana session key: USDT transfers only, at most 0.60 USDT a month, expires 14 Dec, revocable by the owner in one transaction (<a href="https://celoscan.io/tx/0xc0966e8fce1030b1fbe4d7e216dc64d952854229629d00fa52a9edc8b0c2fc52">grant</a>).</p>
 <div class=stats><div><b>${questions}</b>questions</div><div><b>${answers}</b>paid answers</div><div><b>${paidUsdt} USDT</b>paid to people</div></div>
 
 <div class=card id=step1><b>1. Prove you're a real person (18+)</b>
@@ -20,6 +21,7 @@ button:disabled{opacity:.4;cursor:default}input{width:100%;box-sizing:border-box
 
 <div class=card><b>2. Answer and get paid</b>
 <p><input id=to placeholder="Your Celo address to receive USDT (0x…)"></p>
+<p class=dim id=hint>Verify in step 1 to unlock the answers.</p>
 <div id=qs class=dim>Loading questions…</div>
 <p><button class=ghost id=nogo>Answer without proof</button> <span class=dim>see what a bot gets</span></p>
 <pre id=out hidden></pre></div>
@@ -45,13 +47,14 @@ function render(list){if(!list.length){$('qs').textContent='No open questions ri
 function load(){fetch('/api/questions').then(function(r){return r.json()}).then(function(j){render(j.questions)})}
 function answer(id,c){var to=$('to').value.trim();if(!/^0x[0-9a-fA-F]{40}$/.test(to)){show('Enter the Celo address to pay first (top of this box).','bad');$('to').focus();return}
  try{localStorage.setItem('heist_to',to)}catch(e){}
+ Array.prototype.forEach.call(document.querySelectorAll('.opt'),function(b){b.disabled=true});
  show('Recording your answer and paying you from the vault… (about 10 seconds)');
  fetch('/api/web-answer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sid:sid,id:id,choice:c,to:to})}).then(function(r){return r.json().then(function(j){return[r,j]})}).then(function(x){var r=x[0],j=x[1];
   if(r.ok){show('Paid '+j.amountUsdt+' USDT to '+j.to.slice(0,6)+'…'+j.to.slice(-4)+'. Thanks for answering. ','ok');var a=document.createElement('a');a.href='https://celoscan.io/tx/'+j.tx;a.textContent='View the payout on Celoscan';a.target='_blank';$('out').appendChild(a)}
   else show((j.message||j.error||('HTTP '+r.status)),'bad');load()})}
 function poll(){if(!sid)return;fetch('/api/human/status?sid='+sid).then(function(r){if(!r.ok){sid=null;return null}return r.json()}).then(function(s){if(!s)return;
- if(s.stage==='ready'){ready=true;$('step1').innerHTML='<b class=ok>Verified. You can answer below.</b>';load();return}
- if(s.stage==='failed'){$('wait').textContent='That did not work. Try again.';try{localStorage.removeItem('heist_sid')}catch(e){};return}
+ if(s.stage==='ready'){ready=true;$('hint').hidden=true;$('step1').innerHTML='<b class=ok>Verified. You can answer below.</b>';load();return}
+ if(s.stage==='failed'){$('wait').textContent='That did not finish. Click the button to try again.';$('start').disabled=false;sid=null;try{localStorage.removeItem('heist_sid')}catch(e){};return}
  setTimeout(poll,4000)})}
 $('start').onclick=function(){$('start').disabled=true;fetch('/api/human/start',{method:'POST'}).then(function(r){return r.json().then(function(s){return[r,s]})}).then(function(x){var r=x[0],s=x[1];
  if(!r.ok){$('start').disabled=false;return show(s.message||('HTTP '+r.status),'bad')}

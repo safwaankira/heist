@@ -15,7 +15,7 @@ export function createHumans({ dataDir, rewardAtomic, payer, blocked = [], seed 
   fs.mkdirSync(dataDir, { recursive: true });
   const FILE = path.join(dataDir, 'questions.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { questions: [], daily: {} }; } };
-  const write = (d) => fs.writeFileSync(FILE, JSON.stringify(d, null, 1), { mode: 0o600 });
+  const write = (d) => { const t = `${FILE}.${process.pid}.tmp`; fs.writeFileSync(t, JSON.stringify(d, null, 1), { mode: 0o600 }); fs.renameSync(t, FILE); };
   const deny = new Set([zeroAddress, ...blocked].filter(Boolean).map((a) => getAddress(a)));
   const reward = BigInt(rewardAtomic);
   const usd = (a) => Number(a) / 10 ** decimals;
@@ -31,12 +31,15 @@ export function createHumans({ dataDir, rewardAtomic, payer, blocked = [], seed 
 
   return {
     rewardUsdt: usd(reward),
+    // Can the vault pay right now? Checked before an agent is charged to ask.
+    ready: () => !!payer && (!payer.expiresAt || payer.expiresAt > Date.now()),
+    validate({ text, a, b }) { return [text, a, b].every((s) => String(s || '').trim()) ? null : 'need text, a and b'; },
     list: () => read().questions.slice().reverse().map(view),
     get: (id) => { const q = read().questions.find((x) => x.id === id); return q ? view(q) : null; },
-    ask({ text, a, b, askedBy }) {
+    ask({ text, a, b, askedBy, human }) {
       const clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
       const q = { id: crypto.randomBytes(5).toString('hex'), text: clean(text, 200), a: clean(a, 120), b: clean(b, 120),
-        askedBy: String(askedBy), at: new Date().toISOString(), votes: { a: 0, b: 0 }, answers: [] };
+        askedBy: String(askedBy), askerHuman: human ? sha(human) : null, at: new Date().toISOString(), votes: { a: 0, b: 0 }, answers: [] };
       if (!q.text || !q.a || !q.b) return { status: 400, body: { error: 'need text, a and b' } };
       const d = read(); d.questions.push(q); write(d);
       return { status: 200, body: view(q) };
@@ -52,6 +55,7 @@ export function createHumans({ dataDir, rewardAtomic, payer, blocked = [], seed 
       const q = d.questions.find((x) => x.id === id);
       if (!q) return { status: 404, body: { error: 'no_such_question' } };
       if (q.answers.length >= ANSWERS_PER_QUESTION) return { status: 409, body: { error: 'question_closed', ...view(q) } };
+      if (q.askerHuman === h) return { status: 409, body: { error: 'own_question', message: 'You asked this one, so you can\'t answer it.' } };
       if (q.answers.some((x) => x.human === h)) return { status: 409, body: { error: 'already_answered', message: 'One answer per person per question.' } };
       if (d.daily.day !== today()) d.daily = { day: today(), byHuman: {} };
       if ((d.daily.byHuman[h] || 0) >= PAID_ANSWERS_PER_HUMAN_PER_DAY) return { status: 429, body: { error: 'daily_limit', message: `${PAID_ANSWERS_PER_HUMAN_PER_DAY} paid answers a day per person.` } };
@@ -61,7 +65,7 @@ export function createHumans({ dataDir, rewardAtomic, payer, blocked = [], seed 
       q.answers.push(ans); write(d);
       const settle = (patch, undo = false) => {
         const d2 = read(); const q2 = d2.questions.find((x) => x.id === id); const a2 = q2.answers.find((x) => x.human === h);
-        if (undo) { q2.answers = q2.answers.filter((x) => x.human !== h); q2.votes[choice] -= 1; if (d2.daily.byHuman?.[h]) d2.daily.byHuman[h] -= 1; }
+        if (undo) { q2.answers = q2.answers.filter((x) => x.human !== h); q2.votes[choice] -= 1; if (d2.daily.day === ans.at.slice(0, 10) && d2.daily.byHuman?.[h]) d2.daily.byHuman[h] -= 1; }
         else Object.assign(a2, patch);
         write(d2); return q2;
       };

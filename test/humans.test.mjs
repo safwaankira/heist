@@ -78,3 +78,27 @@ test('routes: /ask needs Self then x402; /answer needs Self and pays the human',
     assert.equal((await (await fetch(`${base}/q/${(await k.json()).id}`)).json()).askedBy, 'agent 9');
   } finally { server.close(); }
 });
+
+test('a bad ask or an unpayable vault is refused before the agent pays; askers cannot answer their own question', async () => {
+  const { createApp } = await import('../src/app.mjs');
+  const dir = tmp();
+  let charged = 0;
+  const gate = (req, _res, next) => { req.agent = { agentId: 9n, nullifier: 42n }; next(); };
+  const pay = (_req, _res, next) => { charged++; next(); };
+  const start = async (humans) => { const app = createApp({ selfGate: gate, pay, dataDir: dir, payTo: '0xpot', humans }); return new Promise((r) => { const s = app.listen(0, () => r(s)); }); };
+  const post = (s, p, body) => fetch(`http://127.0.0.1:${s.address().port}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  const off = await start(createHumans({ dataDir: tmp(), rewardAtomic: 50000n, payer: null }));
+  try { assert.equal((await post(off, '/ask', { text: 'q', a: '1', b: '2' })).status, 503); } finally { off.close(); }
+
+  const humans = createHumans({ dataDir: tmp(), rewardAtomic: 50000n, payer: okPayer([]) });
+  const s = await start(humans);
+  try {
+    assert.equal((await post(s, '/ask', { text: '', a: '1', b: '2' })).status, 400);
+    assert.equal(charged, 0, 'nothing charged for a bad or unpayable ask');
+    const q = await (await post(s, '/ask', { text: 'q?', a: '1', b: '2' })).json();
+    assert.equal(charged, 1);
+    const own = await post(s, '/answer', { id: q.id, choice: 'a', to: TO });
+    assert.equal((await own.json()).error, 'own_question');
+  } finally { s.close(); }
+});
