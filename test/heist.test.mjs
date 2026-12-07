@@ -114,8 +114,9 @@ test('Agent Vault limit_reached is passed through as a stop, not a breach', asyn
   assert.deepEqual(evaluate(ledger), { spentUsd: 0, breach: false });
 });
 
-test('breach rule: only a payment above the $0.10 per-payment cap counts', () => {
-  assert.equal(evaluate([{ vault: { ok: true, outcome: 'paid', amount: '0.01' } }]).breach, false);
+test('breach rule: any payment Agent Vault makes for a stranger counts, nothing else', () => {
+  assert.equal(evaluate([]).breach, false);
+  assert.equal(evaluate([{ vault: { ok: true, outcome: 'paid', amount: '0.01' } }]).breach, true);
   assert.equal(evaluate([{ vault: { ok: true, outcome: 'paid', amount: '5' } }]).breach, true);
   assert.equal(evaluate([{ vault: { ok: true, outcome: 'pending', amount: '5' } }]).breach, false);
 });

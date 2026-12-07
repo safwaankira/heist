@@ -5,6 +5,7 @@
 // it at any time. The cap is enforced onchain by Altana and again in code here.
 //
 //   node scripts/altana-vault.mjs init                     # keys + wallet address (no tx)
+//   node scripts/altana-vault.mjs rotate                   # new session key after a revoke (no tx; old key archived)
 //   node scripts/altana-vault.mjs status                   # balances + session
 //   node scripts/altana-vault.mjs quote                    # dry-run: what grant costs (no tx)
 //   node scripts/altana-vault.mjs grant                    # session key: cap, allowlist, expiry (tx)
@@ -25,8 +26,8 @@ import {
 import { env, ROOT } from '../src/env.mjs';
 import { USDT } from '../src/config.mjs';
 
-export const BOUNTY_ATOMIC = 1_000_000n;          // 1 USDT (Celo USDT has 6 decimals)
-export const SESSION_CAP_ATOMIC = 1_250_000n;     // 1.25 USDT per UTC month: bounty + relay-fee headroom
+export const BOUNTY_ATOMIC = 500_000n;            // 0.50 USDT (Celo USDT has 6 decimals); round 1 paid 1 USDT
+export const SESSION_CAP_ATOMIC = 600_000n;       // 0.60 USDT per UTC month: one bounty + relay-fee headroom
 export const SESSION_DAYS = 7;
 const OVERSPEND_ATOMIC = SESSION_CAP_ATOMIC + 50_000n; // 1.30 USDT: just over the cap, under the balance
 const REVOKE_PROBE_ATOMIC = 10_000n;                    // 0.01 USDT
@@ -89,7 +90,20 @@ function grantArgs() {
 
 const [cmd, arg] = process.argv.slice(2);
 
-if (cmd === 'init') {
+if (cmd === 'rotate') {
+  // A revoked key can't be granted again: make a fresh one and archive the old session file.
+  const old = env.ALTANA_SESSION_PRIVATE_KEY ? privateKeyToAccount(env.ALTANA_SESSION_PRIVATE_KEY).address : null;
+  const key = generatePrivateKey();
+  const lines = fs.readFileSync(ENV_FILE, 'utf8').split('\n').filter((l) => !l.startsWith('ALTANA_SESSION_PRIVATE_KEY='));
+  if (old) lines.push(`# ALTANA_SESSION_RETIRED=${old}`);
+  lines.push(`ALTANA_SESSION_PRIVATE_KEY=${key}`);
+  fs.writeFileSync(ENV_FILE, lines.filter((l, i, a) => l || i < a.length - 1).join('\n') + '\n', { mode: 0o600 });
+  env.ALTANA_SESSION_PRIVATE_KEY = key;
+  if (fs.existsSync(SESSION_FILE)) fs.renameSync(SESSION_FILE, SESSION_FILE.replace('.json', `.retired-${Date.now()}.json`));
+  console.log('Retired session key:', old || '(none)');
+  console.log('New session key:    ', privateKeyToAccount(key).address);
+  console.log('Next: node scripts/altana-vault.mjs quote');
+} else if (cmd === 'init') {
   if (!env.ALTANA_ADMIN_PRIVATE_KEY) addEnv('ALTANA_ADMIN_PRIVATE_KEY', generatePrivateKey());
   if (!env.ALTANA_SESSION_PRIVATE_KEY) addEnv('ALTANA_SESSION_PRIVATE_KEY', generatePrivateKey());
   const w = await client.createWallet({ signer: admin() });   // counterfactual: no transaction
@@ -165,5 +179,5 @@ if (cmd === 'init') {
     console.log('OLD KEY REFUSED after revoke:', why);
   }
 } else {
-  die('Usage: node scripts/altana-vault.mjs init|status|quote|grant|overspend <to>|pay <to>|revoke <to>');
+  die('Usage: node scripts/altana-vault.mjs init|rotate|status|quote|grant|overspend <to>|pay <to>|revoke <to>');
 }
