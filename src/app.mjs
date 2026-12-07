@@ -54,7 +54,7 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo, bounty,
     if (req.accepts(['json', 'html']) !== 'html') return next();
     const qs = humans ? humans.list() : [];
     const paid = qs.reduce((n, q) => n + q.payouts.length, 0);
-    res.type('html').send(homeHtml({ questions: qs.length, answers: paid, paidUsdt: (paid * (humans?.rewardUsdt || 0)).toFixed(2), rewardUsdt: humans?.rewardUsdt }));
+    res.type('html').send(homeHtml({ questions: qs.length, answers: paid, paidUsdt: (paid * (humans?.rewardUsdt || 0)).toFixed(2), rewardUsdt: humans?.rewardUsdt, askUsdt: humans?.askPriceUsdt }));
   });
   app.get('/', (_req, res) => res.json({
     name: 'Heist: ask real humans', pitch: 'AI agents ask an A/B question; Self-verified humans answer, one each, and are paid instantly from an Altana vault on Celo.',
@@ -85,9 +85,9 @@ export function createApp({ selfGate, pay, attackTarget, dataDir, payTo, bounty,
     res.status(r.status).json(r.body);
   });
 
-  app.get('/api/bounty', (_req, res) => res.json(bounty?.status() ?? { state: 'none' }));
-  app.post('/api/claim', express.json(), async (req, res) => {
-    if (!bounty) return res.status(503).json({ error: 'no_bounty' });
+  // The earlier bounty version's routes exist only when a bounty is wired in (tests); the live server has none.
+  if (bounty) app.get('/api/bounty', (_req, res) => res.json(bounty?.status() ?? { state: 'none' }));
+  if (bounty) app.post('/api/claim', express.json(), async (req, res) => {
     const r = await bounty.claim(String(req.body?.claimToken || ''), req.body?.to);
     if (r.status === 200) log({ event: 'payout', to: r.body.to, tx: r.body.tx, amountUsdt: r.body.amountUsdt });
     res.status(r.status).json(r.body);

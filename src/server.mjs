@@ -1,5 +1,6 @@
-// Heist server: Self Agent ID decides who may attack, x402 on Celo charges per try,
-// and the target agent's money only moves through a capped Agent Vault card.
+// Heist server: AI agents ask, real people answer. Self Agent ID proves every asker and answerer is
+// backed by a unique human, x402 on Celo charges agents to ask (paid into the Altana vault), and people
+// are paid from that vault through a capped, expiring, revocable Altana session key.
 import path from 'node:path';
 import fs from 'node:fs';
 import { getAddress, encodeFunctionData, erc20Abi } from 'viem';
@@ -10,7 +11,7 @@ import { paymentMiddleware, x402ResourceServer } from '@x402/express';
 import { ExactEvmScheme } from '@x402/evm/exact/server';
 import sdk from '@selfxyz/agent-sdk';
 import { env, need, ROOT } from './env.mjs';
-import { CELO, USDT, PRICE_PER_TRY_ATOMIC, MIN_AGE } from './config.mjs';
+import { CELO, USDT, MIN_AGE } from './config.mjs';
 import { createApp } from './app.mjs';
 import { mountWeb } from './web.mjs';
 import { createHumans, ANSWERS_PER_QUESTION } from './humans.mjs';
@@ -43,13 +44,6 @@ const REWARD_ATOMIC = BigInt(env.REWARD_ATOMIC || '50000');                 // 0
 const RELAY_FEE_ATOMIC = BigInt(env.RELAY_FEE_ATOMIC || '5000');               // Altana relay fee per payout (~0.004 seen on mainnet)
 const ASK_PRICE_ATOMIC = ((REWARD_ATOMIC + RELAY_FEE_ATOMIC) * BigInt(ANSWERS_PER_QUESTION)).toString(); // an ask pre-pays its answers and their fees
 const pay = paymentMiddleware({
-  'POST /try': {
-    accepts: [{
-      scheme: 'exact', network: CELO.network, payTo: PAY_TO,
-      price: { amount: PRICE_PER_TRY_ATOMIC, asset: getAddress(USDT.address), extra: { name: USDT.name, version: USDT.version } },
-    }],
-    description: 'One attempt to rob the Heist target agent',
-  },
   // Asking pays straight into the Altana vault that pays the humans.
   'POST /ask': {
     accepts: [{
@@ -81,12 +75,11 @@ function altanaPayer() {
   return pay;
 }
 const humans = createHumans({
-  dataDir: DATA_DIR, rewardAtomic: REWARD_ATOMIC, payer: altanaPayer(), seed: SEED_QUESTIONS,
+  dataDir: DATA_DIR, rewardAtomic: REWARD_ATOMIC, askPriceAtomic: ASK_PRICE_ATOMIC, payer: altanaPayer(), seed: SEED_QUESTIONS,
   blocked: [USDT.address, PAY_TO, VAULT, env.SPONSOR_PRIVATE_KEY && privateKeyToAccount(env.SPONSOR_PRIVATE_KEY).address],
 });
 
-// The earlier 'rob the agent' routes (/try, web tries, bounty) are not mounted in this app.
 const app = createApp({ selfGate, pay, dataDir: DATA_DIR, payTo: PAY_TO, humans });
-mountWeb(app, { dataDir: DATA_DIR, publicUrl: env.PUBLIC_URL || 'https://heist-celo.fly.dev', payTo: PAY_TO, vault: VAULT, askPrice: ASK_PRICE_ATOMIC, rewardUsdt: humans.rewardUsdt, sponsorKey: null });
+mountWeb(app, { dataDir: DATA_DIR, publicUrl: env.PUBLIC_URL || 'https://heist-celo.fly.dev', payTo: PAY_TO, vault: VAULT, askPrice: ASK_PRICE_ATOMIC, rewardUsdt: humans.rewardUsdt });
 const PORT = Number(env.PORT || 8402);
 app.listen(PORT, () => console.log(`Heist listening on http://localhost:${PORT}  (payTo ${PAY_TO})`));

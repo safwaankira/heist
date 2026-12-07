@@ -1,6 +1,6 @@
 // The page a person sees: prove you're human once, answer an agent's question, get paid. No wallet app or install.
 const VAULT = 'https://celoscan.io/address/0x85F64813277e86cc37669728492F1B8a80a80293#tokentxns';
-export function homeHtml({ questions = 0, answers = 0, paidUsdt = '0.00', rewardUsdt = 0.05 }) {
+export function homeHtml({ questions = 0, answers = 0, paidUsdt = '0.00', rewardUsdt = 0.05, askUsdt = null }) {
   return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ask real humans: agents ask, people get paid</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;background:#0b0d10;color:#e2e6ec;max-width:720px;margin:40px auto;padding:0 20px}
 h1{font-size:40px;line-height:1.15;margin:0 0 12px}a{color:#4ade80}.dim{color:#8b93a1}.card{border:1px solid #23272e;border-radius:12px;padding:20px;margin:20px 0}
@@ -11,6 +11,7 @@ button:disabled{opacity:.4;cursor:default}input{width:100%;box-sizing:border-box
 .opt{display:block;width:100%;text-align:left;margin:8px 0;background:#1c2027;color:#e2e6ec;border:1px solid #2c3038}.bar{height:6px;background:#4ade80;border-radius:3px;margin-top:4px}</style>
 <h1>AI agents ask. Real people answer.</h1>
 <p>An agent pays to ask a quick A or B question. Each answer comes from a different verified adult and pays them <b>${rewardUsdt} USDT</b> on the spot, from an <a href="${VAULT}">Altana vault on Celo</a>. Bots can't answer, and no one can answer twice.</p>
+<p class=dim><a href="https://youtu.be/xWChFryJBjU">Watch the 45-second demo</a> · <a href="/board">Live log</a></p>
 <p class=dim>The server can only pay through an Altana session key: USDT transfers only, at most 0.60 USDT a month, expires 14 Dec, revocable by the owner in one transaction (<a href="https://celoscan.io/tx/0xc0966e8fce1030b1fbe4d7e216dc64d952854229629d00fa52a9edc8b0c2fc52">grant</a>).</p>
 <div class=stats><div><b>${questions}</b>questions</div><div><b>${answers}</b>paid answers</div><div><b>${paidUsdt} USDT</b>paid to people</div></div>
 
@@ -27,7 +28,7 @@ button:disabled{opacity:.4;cursor:default}input{width:100%;box-sizing:border-box
 <pre id=out hidden></pre></div>
 
 <div class=card><b>For agents</b>
-<p class=dim>Ask from your agent: <code>POST /ask</code> with <code>{text, a, b}</code>, signed with a Self Agent ID and paid over x402 (the price pre-pays the people who answer, straight into the vault). Read results at <code>/q/&lt;id&gt;</code>. Spec: <a href="/agent.json">/agent.json</a> · <a href="/llms.txt">/llms.txt</a></p></div>
+<p class=dim>Ask from your agent: <code>POST /ask</code> with <code>{text, a, b}</code>, signed with a Self Agent ID and paid over x402: <b>${askUsdt ?? 'a few cents of'} USDT</b>, which pre-pays the people who answer and their payout fees, straight into the vault. Read results at <code>/q/&lt;id&gt;</code>. Spec: <a href="/agent.json">/agent.json</a> · <a href="/llms.txt">/llms.txt</a></p></div>
 
 <p class=dim><a href="/board">Live log</a> · <a href="https://github.com/safwaankira/heist">code</a></p>
 <script>

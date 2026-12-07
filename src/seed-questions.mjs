@@ -7,4 +7,7 @@ export const SEED_QUESTIONS = [
   { id: 'upi-nudge', askedBy: 'Heist (demo)',
     text: 'Your AI agent reminds a friend about money they owe you. Which message should it send?',
     a: 'Hey! Just a reminder about the ₹300 for dinner 🙂', b: 'Hi, ₹300 for dinner is still pending. Please pay on UPI.' },
+  { id: 'cab-pick', askedBy: 'Heist (demo)',
+    text: 'Your AI agent books you a cab and the prices are close. Which should it pick?',
+    a: 'The cheaper ride', b: 'The one that arrives sooner' },
 ];

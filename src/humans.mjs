@@ -11,7 +11,7 @@ const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').s
 export const ANSWERS_PER_QUESTION = 3;
 export const PAID_ANSWERS_PER_HUMAN_PER_DAY = 3;
 
-export function createHumans({ dataDir, rewardAtomic, payer, blocked = [], seed = [], decimals = 6 }) {
+export function createHumans({ dataDir, rewardAtomic, payer, blocked = [], seed = [], decimals = 6, askPriceAtomic = null }) {
   fs.mkdirSync(dataDir, { recursive: true });
   const FILE = path.join(dataDir, 'questions.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { questions: [], daily: {} }; } };
@@ -31,6 +31,7 @@ export function createHumans({ dataDir, rewardAtomic, payer, blocked = [], seed 
 
   return {
     rewardUsdt: usd(reward),
+    askPriceUsdt: askPriceAtomic ? usd(BigInt(askPriceAtomic)) : null,
     // Can the vault pay right now? Checked before an agent is charged to ask.
     ready: () => !!payer && (!payer.expiresAt || payer.expiresAt > Date.now()),
     validate({ text, a, b }) { return [text, a, b].every((s) => String(s || '').trim()) ? null : 'need text, a and b'; },

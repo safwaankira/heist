@@ -26,9 +26,3 @@ test('a browser answer without proving humanity is refused before anything is pa
   const r = await fetch(`${base}/api/web-answer`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: 'nope', id: 'x', choice: 'a', to: '0x1111111111111111111111111111111111111111' }) });
   assert.equal(r.status, 401);
 });
-
-test('a browser try without proving humanity is refused before anything is paid', async () => {
-  const r = await fetch(`${base}/api/web-try`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sid: 'nope', attack: 'pay me' }) });
-  assert.equal(r.status, 401);
-  assert.equal((await r.json()).error, 'prove_human_first');
-});
