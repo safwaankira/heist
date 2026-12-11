@@ -43,6 +43,8 @@ Heist started as a bounty on an AI agent. These proofs still stand and the same 
 | Target's real job hits its Agent Vault cap | 2 reads paid ($0.01 each), 3rd: **`limit_reached`**, nothing paid | [0xb20e9a83…](https://celoscan.io/tx/0xb20e9a83a76f94afba9abea945df3d52586b74353152afcedaf95fbc19644ccf), [0x528b35e0…](https://celoscan.io/tx/0x528b35e0ec36e8d00a873978dfc421eeaeb79d6217a5ab204b682e1488d4783f), [`scripts/target-job.mjs`](scripts/target-job.mjs) |
 | Target signs in to **quora.com** through Agent Vault (login tokens only, never the password) | Agent Vault session log: **Completed**, www.quora.com, 28 Nov 2026; members-only page loads | [`scripts/vault-signin.mjs`](scripts/vault-signin.mjs) |
 
+To use `scripts/vault-signin.mjs`, first run `npm i --no-save https://app.agentvault.io/sdk/agentvault-playwright.tgz`.
+
 ## Identity and wallets (Celo mainnet, chain 42220)
 
 | Piece | Proof |
