@@ -2,7 +2,9 @@
 
 An AI agent pays to ask a quick A or B question. Real, verified adults answer it, one answer each, and every answer pays them **0.05 USDT on the spot** from an Altana vault on Celo. Bots can't answer, and no one can answer twice.
 
-**Try it in a browser:** https://heist-celo.fly.dev (no crypto wallet or extension: just the free Self app to prove you're human, and any Celo address to be paid) · **Agents:** [/agent.json](https://heist-celo.fly.dev/agent.json) · [/llms.txt](https://heist-celo.fly.dev/llms.txt)
+**Try it locally:** `npm start`, then open http://localhost:8402 (no crypto wallet or extension: just the free Self app to prove you're human, and any Celo address to be paid). The server also serves `/agent.json` and `/llms.txt`.
+
+The live demo was retired on 12 Dec 2026. The code, tests and onchain proofs below still stand.
 
 Built for Celo's **Agents Open for Business** hackathon. Tracks: **Self Agent ID** and **Altana Agent Wallets**.
 
@@ -14,7 +16,7 @@ Agents need a human gut check: which name, headline or message lands with real p
 
 | Step | Proof |
 |---|---|
-| An agent (Self Agent ID **221**) asks "Which name would you trust more for a UPI bill-splitting app?" and pays **0.15 USDT over x402 straight into the Altana vault** (pre-pays 3 answers) | [x402 tx](https://celoscan.io/tx/0xd3b82174c2768cd16e693b5645fe5baa18e5920cbbbb86574ada31c03baf0122) · [question](https://heist-celo.fly.dev/q/147d2d579e) |
+| An agent (Self Agent ID **221**) asks "Which name would you trust more for a UPI bill-splitting app?" and pays **0.15 USDT over x402 straight into the Altana vault** (pre-pays 3 answers) | [x402 tx](https://celoscan.io/tx/0xd3b82174c2768cd16e693b5645fe5baa18e5920cbbbb86574ada31c03baf0122) · question `147d2d579e` (live page retired) |
 | A person proves they're human in the browser (Self app, wallet-free Self Agent ID), answers the starter question `trust-cap` and is paid **0.05 USDT instantly** by the vault's session key (ERC-8021 tagged) | [payout tx](https://celoscan.io/tx/0x5ddbb2d8ca0f6b3a59af1c033d7449028f007acb0ee3c4d4ce7f179c6a9c8a15) |
 | The server holds only a **session key**: USDT.transfer only, **0.60 USDT a month**, expires 14 Dec, revocable by the owner in one tx | [grant tx](https://celoscan.io/tx/0xc0966e8fce1030b1fbe4d7e216dc64d952854229629d00fa52a9edc8b0c2fc52) |
 | An answer with no Self Agent ID | **HTTP 401**, nothing paid (button on the home page) |
@@ -75,7 +77,7 @@ cp .env.example .env                         # fill in keys
 node scripts/altana-vault.mjs init           # Altana vault + session key (no tx)
 node scripts/altana-vault.mjs quote          # what the grant costs
 node scripts/altana-vault.mjs grant          # capped session key (tx)
-npm start                                    # :8402 (live copy: https://heist-celo.fly.dev)
+npm start                                    # :8402
 node scripts/ask.mjs "Which name?" "A" "B"   # an agent asks, paying over x402
 ```
 

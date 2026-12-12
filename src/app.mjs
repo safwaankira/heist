@@ -132,7 +132,7 @@ td{padding:8px 10px;border-top:1px solid #23272e;vertical-align:top}.dim{color:#
 .stats{display:flex;gap:32px;margin:24px 0}.stats b{display:block;font-size:32px}code{color:#fbbf24}</style>
 <h1>Live log</h1><p>AI agents ask, real people answer. Every row is a real event on Celo mainnet. <a href="/">Answer a question</a></p>
 <div class=stats><div><b>${attempts.filter((a) => a.event === 'ask').length}</b>agent asks</div><div><b>${attempts.filter((a) => a.event === 'answer').length}</b>paid answers</div></div>
-<p class=dim>JSON: <code>curl https://heist-celo.fly.dev/board</code>. Code: <a href="https://github.com/safwaankira/heist">github.com/safwaankira/heist</a></p>
+<p class=dim>JSON: <code>curl http://localhost:8402/board</code>. Code: <a href="https://github.com/safwaankira/heist">github.com/safwaankira/heist</a></p>
 <h2>Recent events</h2><table>${attempts.map(row).join('') || '<tr><td>No attempts yet.</td></tr>'}</table>
 <h2>Mainnet proofs</h2><table>${PROOFS.map(proof).join('')}</table>`;
 }

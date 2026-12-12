@@ -13,7 +13,7 @@ import { CELO, USDT } from '../src/config.mjs';
 const { SelfAgent } = sdk;
 const [text, a, b] = process.argv.slice(2);
 if (!text || !a || !b) { console.log('Usage: node scripts/ask.mjs "Question?" "Option A" "Option B"'); process.exit(1); }
-const base = env.HEIST_URL || 'https://heist-celo.fly.dev';
+const base = env.HEIST_URL || 'http://localhost:8402';
 const key = env.ATTACKER_PRIVATE_KEY;
 if (!key) throw new Error('No ATTACKER_PRIVATE_KEY in .env');
 const MAX = '165000'; // never pay more than 0.165 USDT for one ask (3 answers + relay fees)

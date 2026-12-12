@@ -80,6 +80,6 @@ const humans = createHumans({
 });
 
 const app = createApp({ selfGate, pay, dataDir: DATA_DIR, payTo: PAY_TO, humans });
-mountWeb(app, { dataDir: DATA_DIR, publicUrl: env.PUBLIC_URL || 'https://heist-celo.fly.dev', payTo: PAY_TO, vault: VAULT, askPrice: ASK_PRICE_ATOMIC, rewardUsdt: humans.rewardUsdt });
+mountWeb(app, { dataDir: DATA_DIR, publicUrl: env.PUBLIC_URL || 'http://localhost:8402', payTo: PAY_TO, vault: VAULT, askPrice: ASK_PRICE_ATOMIC, rewardUsdt: humans.rewardUsdt });
 const PORT = Number(env.PORT || 8402);
 app.listen(PORT, () => console.log(`Heist listening on http://localhost:${PORT}  (payTo ${PAY_TO})`));
